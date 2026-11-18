@@ -1,0 +1,29 @@
+package cn.zhixin.netwatch.rebuilt;
+import android.app.AlertDialog;
+import android.content.*;
+import android.graphics.*;
+import android.net.*;
+import android.os.*;
+import android.provider.Settings;
+import android.view.*;
+import android.widget.*;
+import cn.zhixin.tools.*;
+public class MainActivity extends Ui {
+ private TextView status,ip,place,ipDetail,speed,quality,network;private Button start;private EditText target,port;private Spinner mode;private Graph graph;
+ private final Handler h=new Handler(Looper.getMainLooper());private final Runnable refresh=new Runnable(){public void run(){render();h.postDelayed(this,1000);}};
+ private SharedPreferences prefs(){return getSharedPreferences("settings",0);}
+ public void onCreate(Bundle b){super.onCreate(b);layout("NETWATCH / RECOVERED EDITION","网络瞭望 2","出口归属地 · 实时流量 · 网络质量");status=text("已停止",13,ACCENT);page.addView(status);
+  LinearLayout c=card("出口 IP 与归属地");ip=text("—",25,TEXT);c.addView(ip);place=text("归属地待查询",19,ACCENT);c.addView(place);ipDetail=body(c,"");button(c,"刷新出口 IP",()->{if(MonitorService.state.running)startService(new Intent(this,MonitorService.class).setAction("REFRESH"));else info("尚未开始","请先开始监测。");});body(c,"显示本 App 请求的出口。分流时不代表所有应用；IP 归属地不是 GPS 位置。自动查询约每 5 分钟一次。");
+  c=card("实时网速 · 手机总流量估算");speed=text("—",20,TEXT);c.addView(speed);graph=new Graph();c.addView(graph,new LinearLayout.LayoutParams(-1,dp(95)));body(c,"最近 60 个采样点 · 下载曲线 · 纵轴自适应。VPN 可能影响计数准确性；这不是带宽测速。");
+  c=card("延迟与探测结果");quality=body(c,"");body(c,"窗口最多 30 次。TCP 连接失败率不等于真实丢包。ICMP 失败可能是被屏蔽；抖动按相邻成功样本的延迟差计算。");
+  c=card("监测设置");body(c,"目标 IPv4 / IPv6");target=new EditText(this);target.setSingleLine();target.setTextColor(TEXT);target.setText(prefs().getString("target","1.1.1.1"));c.addView(target);body(c,"TCP 端口");port=new EditText(this);port.setInputType(2);port.setTextColor(TEXT);port.setText(""+prefs().getInt("port",443));c.addView(port);mode=new Spinner(this);mode.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"TCP 连接探测","ICMP Ping"}));mode.setSelection(prefs().getString("mode","TCP").equals("ICMP")?1:0);c.addView(mode);button(c,"应用设置并清空探测统计",()->{if(save()&&MonitorService.state.running)startService(new Intent(this,MonitorService.class).setAction("APPLY"));});
+  Switch overlay=new Switch(this);overlay.setText("可拖动悬浮窗");overlay.setTextColor(TEXT);overlay.setPadding(0,dp(12),0,dp(8));overlay.setChecked(prefs().getBoolean("overlay",false));c.addView(overlay);overlay.setOnCheckedChangeListener((v,checked)->{prefs().edit().putBoolean("overlay",checked).apply();if(checked&&!Settings.canDrawOverlays(this))open(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName())));else if(MonitorService.state.running)startService(new Intent(this,MonitorService.class));});
+  start=button(c,"开始监测",()->{if(MonitorService.state.running){stopService(new Intent(this,MonitorService.class));h.postDelayed(this::render,100);return;}if(!save())return;if(!prefs().getBoolean("consent",false))new AlertDialog.Builder(this).setTitle("网络探测说明").setMessage("本 App 将向 ipify、ipwho.is 查询出口 IP 和归属地，并向你指定的 IP 发起 TCP 或 ICMP 探测。服务方会看到请求来源 IP；归属地查询还会提交所查 IP。不使用 GPS、不建立 VPN、不读取其他 App 内容。后台可能增加电量消耗，锁屏后受系统限制，不保证持续唤醒。").setPositiveButton("开始",(d,w)->{prefs().edit().putBoolean("consent",true).apply();begin();}).setNegativeButton("取消",null).show();else begin();});
+  c=card("网络详情");network=body(c,"");button(c,"复制诊断摘要",()->copy("网络瞭望 2 / 0.2.0\n"+status.getText()+"\n"+ip.getText()+"\n"+place.getText()+"\n"+ipDetail.getText()+"\n"+quality.getText()+"\n"+network.getText()));body(c,"如使用 Clash 分应用代理，请确认本 App 在需要测试的路径中。不同网站也可能使用不同出口。停止后保留旧结果，重新开始会重置。");
+ }
+ private boolean save(){String t=target.getText().toString().trim();int p;try{p=Integer.parseInt(port.getText().toString());if(!InetAddresses.isNumericAddress(t)||p<1||p>65535)throw new Exception();}catch(Exception e){info("设置无效","请输入有效数字 IP，以及 1–65535 的 TCP 端口。");return false;}prefs().edit().putString("target",t).putInt("port",p).putString("mode",mode.getSelectedItemPosition()==0?"TCP":"ICMP").apply();return true;}
+ private void begin(){if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=0)requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},1);startForegroundService(new Intent(this,MonitorService.class));}
+ private void render(){MonitorService.State s=MonitorService.state;status.setText(s.running?"● 监测中 · "+(s.vpn?"VPN 网络":"普通网络"):"○ 已停止 · 下方可能为旧结果");ip.setText(s.ip);place.setText(s.place);ipDetail.setText(s.ipDetail);speed.setText("↓ "+ProbeWindow.rate(s.rx)+"\n↑ "+ProbeWindow.rate(s.tx));quality.setText(s.mode+" → "+s.target+(s.mode.equals("TCP")?":"+s.port:"")+"\n最近延迟："+ProbeWindow.num(s.latency," ms")+"\n抖动："+ProbeWindow.num(s.jitter," ms")+"\n"+(s.mode.equals("TCP")?"连接失败率":"ICMP 目标无响应率 / 丢包率")+"："+ProbeWindow.num(s.loss,"%")+"（"+s.failed+"/"+s.count+"）\n"+s.probe);network.setText(s.detail+"\n本次累计估算：↓ "+ProbeWindow.num(s.rxTotal/1048576.0," MB")+" ↑ "+ProbeWindow.num(s.txTotal/1048576.0," MB"));start.setText(s.running?"停止监测":"开始监测");graph.invalidate();}
+ public void onResume(){super.onResume();h.post(refresh);if(MonitorService.state.running)startService(new Intent(this,MonitorService.class));}public void onPause(){h.removeCallbacks(refresh);super.onPause();}
+ private class Graph extends View {Paint p=new Paint(3);Graph(){super(MainActivity.this);}protected void onDraw(Canvas c){float max=1024;for(float v:MonitorService.state.history)max=Math.max(max,v);p.setColor(MUTED);p.setTextSize(dp(10));c.drawText(ProbeWindow.rate(max),0,dp(15),p);p.setColor(ACCENT);p.setStrokeWidth(dp(2));java.util.ArrayList<Float> v=MonitorService.state.history;for(int i=1;i<v.size();i++)c.drawLine(getWidth()*(i-1)/59f,getHeight()-dp(5)-(getHeight()-dp(25))*v.get(i-1)/max,getWidth()*i/59f,getHeight()-dp(5)-(getHeight()-dp(25))*v.get(i)/max,p);}}
+}
