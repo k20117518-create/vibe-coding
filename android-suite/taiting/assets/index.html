@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; style-src 'self' 'unsafe-inline'">
+<title>泰听</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><img src="logo.svg" width="39" height="39" alt=""><h1>泰听</h1><span class="space"></span><button id="mode" data-i="chip">离线 AI</button><button id="gear" aria-label="设置" data-i="gear"></button></header>
+<main>
+<section id="home">
+<div class="panel entry">
+<div class="languages"><button id="left">泰语</button><button aria-label="切换翻译方向" id="swap" data-i="swap"></button><button id="right">中文</button></div>
+<div class="inputwrap"><textarea id="source" rows="3" maxlength="360" placeholder="输入或粘贴泰语、中文…" spellcheck="false"></textarea><button id="erase" aria-label="清空" data-i="close" hidden></button></div>
+<div id="above" hidden><label for="context">上一句对话</label><textarea id="context" rows="2" maxlength="600" placeholder="例如，上一句是「谢谢你」还是「对不起」？"></textarea><small>地点、节日的简短回答和部分聊天短句会参考上文。</small></div>
+<div class="tools"><button id="paste" data-i="paste">粘贴</button><button id="plus" data-i="chat">加上文</button><span class="space"></span><button id="style" hidden>自然口吻</button><button id="read" data-i="sound" hidden>听原文</button></div>
+<button class="primary" id="translate" data-i="arrow">翻译</button>
+</div>
+<div id="warning" role="status" hidden></div>
+<div class="panel output" id="answer" hidden>
+<div class="row"><span class="label" id="lang"></span><span class="meta" id="engine"></span><span class="space"></span><button id="star" data-i="star" aria-label="收藏"></button><button id="copy" data-i="copy" aria-label="复制译文"></button></div>
+<div id="result" lang="th"></div>
+<div id="readDock"><div id="reader">
+<div class="row"><span class="label">泰语跟读</span><span id="where">点词重听</span><span class="space"></span><button id="stopAudio" data-i="stop" aria-label="停止朗读" hidden></button><button id="rate" aria-label="调整朗读速度">0.75×</button></div>
+<div id="parts"></div><small id="glossHelp" hidden>≈ 表示离线单词试译，待确认的词请结合整句理解。</small>
+<small id="simpleVoice" hidden>个别词使用备用读音，请留意人名和罕见拼写。</small>
+</div></div>
+<div class="playbuttons"><button id="normal" data-i="sound">泰语发音</button><button id="slow" data-i="slow">逐词跟读</button></div>
+<div id="names" hidden></div>
+<div id="toneBox"><h3 data-i="light">语气解读</h3><p id="tone"></p><p id="alt"></p></div>
+<p id="aside"></p>
+<div id="verify" hidden><button id="check" data-i="swap">回译核对</button><span id="backText"></span></div>
+</div>
+<div id="more" hidden><button id="online" data-i="magic">联网精译</button><span>DeepSeek · 仅手动发送</span></div>
+<div id="starter"><div class="row"><h2>听懂语气</h2><span class="space"></span><button id="all" data-i="next">更多例句</button></div><div class="panel examples" id="examples"></div></div>
+</section>
+<section id="book" hidden><h2>学说泰语</h2><input id="search" placeholder="搜中泰文、县区拼写或节日" type="search" aria-label="搜索词条"><div id="groups" class="pills"></div><div class="panel examples" id="phraseList"></div></section>
+<section id="history" hidden><div class="row"><h2>翻译记录</h2><span class="space"></span><button id="clear">清空记录</button></div><div class="pills" id="filters"><button class="active">最近</button><button>收藏</button></div><div id="records"></div></section>
+</main>
+<div id="mini" class="panel" hidden><button id="miniClose" data-i="close" aria-label="收起跟读"></button></div>
+<nav><button data-i="translate" class="selected">翻译</button><button data-i="book">学说泰语</button><button data-i="history">记录</button></nav>
+<div id="shade" hidden><div id="sheet" role="dialog" aria-modal="true"><div class="row"><h2 id="title"></h2><span class="space"></span><button id="dismiss" data-i="close" aria-label="关闭"></button></div><div id="options"></div></div></div>
+<div id="toast" role="status" hidden></div>
+<script src="chat.js"></script><script src="lexicon.js"></script><script src="terms.js"></script><script src="reader.js"></script><script src="meanings.js"></script><script src="gloss.js"></script><script src="geo.js"></script><script src="name-model.js"></script><script src="names.js"></script><script src="app.js"></script>
+</body></html>

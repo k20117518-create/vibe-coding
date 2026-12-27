@@ -1,0 +1,14 @@
+Thai voice and pronunciation data for ThaiTalk 1.1
+MakHamTTS Paradee Thai, PyThaiNLP. Apache-2.0.
+https://huggingface.co/pythainlp/MakHamTTS/tree/cd812941e8848bffe0dcc9182720ba7cc8ddd13e/paradee_thai
+Modified ONNX interface to also output per-phoneme frame lengths, using the original FP32 parameters.
+FastThaiG2P. Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+https://github.com/awslabs/FastThaiG2P/tree/e739b07101fe4bd62ed2efb48361b7680bc3d330
+Derived pronunciation table converted from data/ipa.json with fastthaig2p/kokoro.py,
+filtered to supported characters, supplemented with local pronunciation corrections.
+Apache-2.0, see APACHE-2.0.txt. Source attribution for dictionary entries from Wiktionary:
+English Wiktionary contributors, Thai headwords and transcriptions, via Kaikki.org.
+https://en.wiktionary.org/  https://kaikki.org/dictionary/Thai/
+Individual source articles: https://en.wiktionary.org/wiki/{Thai_headword}#Thai
+This adapted dictionary is shared under CC BY-SA 4.0 for those entries.
+https://creativecommons.org/licenses/by-sa/4.0/
