@@ -1,0 +1,5 @@
+1340bbfedc4871b311c8dedcd5cf85022f80773db120b1cd85883ecb1883ca43  .cache/voice/paradee_thai/config.json
+245dd682d70b9ec72ff480ecd1fa139d1c792100417a97f1f56390c9965a7a1e  .cache/voice/paradee_thai/paradee_thai.onnx
+affeb3c09478f0d8b1e0f01e9d0174b9c7084b84a1c7547b45b204b2a9dc3971  .cache/voice/FastThaiG2P-main/data/ipa.json
+95faa61524d52492006d3162d1b988f6e38a612db3cc64057df198b13fa5d5bc  .cache/voice/FastThaiG2P-main/fastthaig2p/kokoro.py
+09e8a9bcec8067104652c168685ab0931e7868f9c8284b66f5ae6edae5f1130b  .cache/voice/FastThaiG2P-main/LICENSE
