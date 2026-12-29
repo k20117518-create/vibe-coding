@@ -15,10 +15,11 @@ final class Models implements AutoCloseable {
 
     private final Files files;
     private final OrtEnvironment env = OrtEnvironment.getEnvironment();
-    private OrtSession encoder, decoder, speaker;
+    private OrtSession encoder, decoder, voice;
     private final ArrayList<String> pieces = new ArrayList<>();
     private final Map<String,Integer> ids = new HashMap<>();
-    private final String alphabet;
+    private final String symbols;
+    private String voiceName;
     private static final String[] COMPONENTS = {"decoder.key","decoder.value","encoder.key","encoder.value"};
     private static final int LAYERS=12;
 
@@ -31,7 +32,7 @@ final class Models implements AutoCloseable {
                 pieces.add(line);
             }
         }
-        try (BufferedReader r=reader("chars.txt")) { alphabet=r.readLine(); }
+        try (BufferedReader r=reader("vachana.txt")) { symbols=r.readLine(); }
     }
 
     private BufferedReader reader(String name) throws IOException {
@@ -271,128 +272,30 @@ final class Models implements AutoCloseable {
         final int[] starts;
         Clip(short[] pcm,int[] starts) {this.pcm=pcm;this.starts=starts;}
     }
-    private OrtSession tonal;
-    private String phonemes;
 
-    // Each predicted frame is 25 ms (600 samples at 24 kHz). Model timings follow the selected rate.
-    Clip render(String[] words,String[] phones,float speed,int gapMs) throws Exception {
+    Clip render(String profile,String[] phones,float speed,int gapMs) throws Exception {
         check();
-        speed=Math.min(1f,Math.max(.58f,speed));
-        if(phones.length==1 && phones[0].isEmpty()) {
-            short[] input=speak(ThaiSpeech.expand(words[0]),speed<.89f);
-            int n=(int)(input.length*(24000.0/22050));
-            short[] output=new short[n+gapMs*24];
-            for(int i=0;i<n;i++){
-                double src=i*(22050.0/24000);
-                int j=(int)src;
-                output[i]=(short)(input[j]+(input[Math.min(input.length-1,j+1)]-input[j])*(src-j));
-            }
-            return new Clip(output,new int[]{0});
+        if(!Vachana.supports(profile))throw new IOException("未知本地声音");
+        if(!profile.equals(voiceName)){
+            releaseVoice();
+            voice=open(profile);
+            voiceName=profile;
         }
-        if(tonal==null) {
-            try(BufferedReader r=reader("phonemes.txt")){phonemes=r.readLine();}
-            tonal=open("thai24");
-        }
-        StringBuilder seq=new StringBuilder();
-        int[] offsets=new int[phones.length];
-        for(int i=0;i<phones.length;i++) {
-            if(i>0)seq.append(' ');
-            offsets[i]=1+seq.length();
-            seq.append(phones[i]);
-        }
-        if(seq.length()>490||seq.length()==0)throw new IOException("请缩短朗读片段");
-        long[] input=new long[seq.length()+2];
-        for(int i=0;i<seq.length();i++){
-            int token=phonemes.indexOf(seq.charAt(i));
-            if(token<1) throw new IOException("不支持的读音");
-            input[i+1]=token;
-        }
-        try(OnnxTensor tokens=row(input); OnnxTensor rate=OnnxTensor.createTensor(env,new float[]{speed})) {
-            Map<String,OnnxTensor> feed=new HashMap<>();
-            feed.put("input_ids",tokens);
-            feed.put("speed",rate);
-            try(OrtSession.Result r=tonal.run(feed)){
-                check();
-                FloatBuffer samples=((OnnxTensor)r.get(0)).getFloatBuffer();
-                LongBuffer frames=((OnnxTensor)r.get(1)).getLongBuffer();
-                int[] times=new int[input.length+1];
-                for(int i=0;i<input.length;i++)times[i+1]=times[i]+600*(int)frames.get(i);
-                if(times[input.length]!=samples.limit())throw new IOException("语音长度异常");
-                // Retain consonant attack while removing the model's initial synthetic intake of breath.
-                int start=Math.max(0,times[1]-2400);
-                // Thai final /p t k/ are unreleased. Some isolated tokens generate an extra voiced
-                // tail after closure. Find the quietest 12.5 ms inside the predicted closure,
-                // leaving the original articulation and its tone intact.
-                int last=times.length-1;
-                boolean closure=seq.length()>1 && "ptk".indexOf(seq.charAt(seq.length()-2))>=0;
-                int end=samples.limit();
-                if(closure){
-                    int anchor=times[last-3];
-                    int lo=Math.max(start+2400,anchor-900);
-                    int hi=Math.min(end-300,anchor+Math.max(900,(times[last-2]-anchor)/2));
-                    float min=Float.MAX_VALUE;
-                    for(int at=lo;at<hi;at+=120){
-                        float energy=0;
-                        for(int i=at;i<at+300;i++)energy+=Math.abs(samples.get(i));
-                        if(energy<min){min=energy;end=at+250;}
-                    }
-                }else{
-                    // Keep the start of the final tone frame, taper before the closing breath.
-                    int anchor=times[last-2];
-                    end=Math.min(end,anchor+Math.max(1200,Math.round((times[last-1]-anchor)*.27f)));
-                }
-                int size=end-start;
-                if(size<=0)throw new IOException("语音片段过短");
-                float peak=.06f;
-                for(int j=start;j<end;j++)peak=Math.max(peak,Math.abs(samples.get(j)));
-                short[] pcm=new short[size+24*gapMs];
-                float gain=Math.min(87500f,26900f/peak);
-                int fadeLength=Math.min(size/3,closure?460:1950);
-                for(int j=0;j<size;j++){
-                    float fade=Math.min(1f,j/360f);
-                    if(j>=size-fadeLength)fade*=.5f-.5f*(float)Math.cos(Math.PI*(size-1-j)/fadeLength);
-                    pcm[j]=(short)(gain*fade*samples.get(j+start));
-                }
-                for(int i=0;i<offsets.length;i++)offsets[i]=i==0?0:
-                    Math.max(0,Math.min(size-1,times[offsets[i]]-start-600));
-                return new Clip(pcm,offsets);
-            }
-        }
+        return Vachana.render(env,voice,symbols,phones,speed,gapMs);
     }
 
-    short[] speak(String text,boolean slow) throws Exception {
-        if(speaker==null) speaker=open("voice");
-        check();
-        String clean=ThaiSpeech.clean(text);
-        long[] sequence=new long[2*clean.length()+1];
-        int n=1;
-        for (int i=0;i<clean.length();i++) {
-            int id=alphabet.indexOf(clean.charAt(i));
-            if(id>=0) {sequence[n]=id;n+=2;}
-        }
-        if(n<3) throw new IOException("没有可朗读的泰语");
-        try(OnnxTensor input=row(Arrays.copyOf(sequence,n));
-            OnnxTensor lengths=OnnxTensor.createTensor(env,new long[]{n});
-            OnnxTensor scales=OnnxTensor.createTensor(env,new float[]{.45f,slow?1.38f:1.03f,.38f})) {
-            Map<String,OnnxTensor> feed=new HashMap<>();
-            feed.put("input",input);
-            feed.put("input_lengths",lengths);
-            feed.put("scales",scales);
-            try (OrtSession.Result result=speaker.run(feed)) {
-                FloatBuffer raw=((OnnxTensor)result.get(0)).getFloatBuffer();
-                short[] data=new short[raw.limit()+2205];
-                float peak=.025f;
-                for(int i=0;i<raw.limit();i++) peak=Math.max(peak,Math.abs(raw.get(i)));
-                for(int i=0;i<raw.limit();i++) data[i]=(short)(raw.get(i)*29000/peak);
-                return data;
-            }
-        }
+    void releaseVoice(){
+        if(voice!=null)try{voice.close();}catch(OrtException ignored){}
+        voice=null;
+        voiceName=null;
     }
 
+    void releaseTranslation() throws OrtException {
+        if(encoder!=null){encoder.close();encoder=null;}
+        if(decoder!=null){decoder.close();decoder=null;}
+    }
     public void close() throws OrtException {
-        if(encoder!=null) encoder.close();
-        if(decoder!=null) decoder.close();
-        if(speaker!=null) speaker.close();
-        if(tonal!=null) tonal.close();
+        releaseTranslation();
+        releaseVoice();
     }
 }
