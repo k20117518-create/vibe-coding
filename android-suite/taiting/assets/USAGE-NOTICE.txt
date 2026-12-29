@@ -1,0 +1,18 @@
+泰听 · 泰语用词对比与原文节选
+ThaiTrees: Thai Syntactic Dependency Trees Across Domains (2026)
+Attapol T. Rutherford and Papatchol Thientong, Department of Linguistics, Chulalongkorn University
+https://huggingface.co/datasets/nlp-chula/ThaiTrees/tree/60f7e90cfb3254678f6967163f727770224a632d
+https://github.com/nlp-chula/thaitrees
+CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
+
+The derived data in usage-data.js and usage-examples.tsv, including the Chinese
+translations of excerpts, are shared under the same CC BY-SA 4.0 license.
+Changes: subset, aggregation of segmented compounds, excerpt selection and translation.
+No endorsement is implied. The excerpt IDs and URLs identify individual originals.
+Only small text excerpts are used. No external audio or video is distributed.
+
+口语为播客、直播等转写和影视字幕，社交为 Wisesight 与 Pantip，书面参照为 Thai PBS 新闻。
+语料库词数分别为 30,238,809、157,708,614、52,641,127。单词采用 ThaiTrees 词表的原始计数。
+补充短语统计在 segmented_text 中首尾有词界、内部符合预设分词组合的连续片段。
+词频按每百万词折算，不能代表所有泰语使用者或全部场景。新闻也会引用对话。
+原文节选只展示实际出现过的字词组合，中文为该片段的学习释义，非整篇翻译。

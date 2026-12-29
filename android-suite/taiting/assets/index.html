@@ -6,29 +6,54 @@
 <header><img src="logo.svg" width="39" height="39" alt=""><h1>泰听</h1><span class="space"></span><button id="mode" data-i="chip">离线 AI</button><button id="gear" aria-label="设置" data-i="gear"></button></header>
 <main>
 <section id="home">
+<div id="quickTools">
+ <div id="ballBox">
+  <button id="ballToggle"><span data-i="scan"></span><span class="quickName"><b id="ballLabel">开启悬浮球</b><small id="ballDesc">点此设置并开启</small></span></button>
+  <button id="ballOptions" aria-label="悬浮球设置"></button>
+ </div>
+ <button id="voiceEntry"><span data-i="sound"></span><span class="quickName"><b>泰语声音</b><small id="voiceLabel">泰语女声 2</small></span></button>
+</div>
 <div class="panel entry">
 <div class="languages"><button id="left">泰语</button><button aria-label="切换翻译方向" id="swap" data-i="swap"></button><button id="right">中文</button></div>
-<div class="inputwrap"><textarea id="source" rows="3" maxlength="360" placeholder="输入或粘贴泰语、中文…" spellcheck="false"></textarea><button id="erase" aria-label="清空" data-i="close" hidden></button></div>
-<div id="above" hidden><label for="context">上一句对话</label><textarea id="context" rows="2" maxlength="600" placeholder="例如，上一句是「谢谢你」还是「对不起」？"></textarea><small>地点、节日的简短回答和部分聊天短句会参考上文。</small></div>
-<div class="tools"><button id="paste" data-i="paste">粘贴</button><button id="plus" data-i="chat">加上文</button><span class="space"></span><button id="style" hidden>自然口吻</button><button id="read" data-i="sound" hidden>听原文</button></div>
+<div class="inputwrap"><textarea id="source" rows="3" placeholder="输入或粘贴泰语、中文…" spellcheck="false"></textarea><button id="erase" aria-label="清空" data-i="close" hidden></button></div>
+<div id="above" hidden><label for="context">上一句对话</label><textarea id="context" rows="2" maxlength="600" placeholder="例如，上一句是「谢谢你」还是「对不起」？"></textarea><small>混元和联网翻译会参考上文。上文不单独写入记录。</small></div>
+<div class="tools"><button id="paste" data-i="paste">粘贴</button><button id="scanEntry" data-i="scan">扫屏</button><button id="plus" data-i="chat">加上文</button><span class="space"></span><button id="style" hidden>自然口吻</button><button id="read" data-i="sound" hidden>听原文</button></div>
+<div id="registerBar" role="group" aria-label="中译泰使用场景" hidden><button>口语</button><button>社交软件</button><button>书面（正式）</button></div>
+<small id="lengthNote" hidden></small>
 <button class="primary" id="translate" data-i="arrow">翻译</button>
+</div>
+<div id="batchPanel" hidden>
+ <div class="row"><b id="batchState" role="status"></b><span class="space"></span><button id="resume" hidden>继续翻译</button><button id="copyDone" hidden>复制已译</button></div>
+ <progress id="batchBar"></progress><div id="partial" hidden></div>
 </div>
 <div id="warning" role="status" hidden></div>
 <div class="panel output" id="answer" hidden>
 <div class="row"><span class="label" id="lang"></span><span class="meta" id="engine"></span><span class="space"></span><button id="star" data-i="star" aria-label="收藏"></button><button id="copy" data-i="copy" aria-label="复制译文"></button></div>
+<div id="fallback" role="status"></div>
+<div id="pairMode" role="group" aria-label="阅读方式" hidden><button id="compare">逐句对照</button><button id="plain">只看译文</button></div>
+<div id="comparison" hidden></div>
 <div id="result" lang="th"></div>
+<button id="retryLocal" hidden>用混元重译</button>
+<button id="jumpUsage" hidden>看用词对比和原文 ↓</button>
+<div id="studyHome"><div id="study">
+<p id="lineTone" hidden></p>
+<div id="lineActions"><button id="lineTranslate">重译本句</button><button id="lineCopy" data-i="copy">复制译文</button></div>
+<p id="lineResult" role="status" hidden></p>
+<div id="readNav" class="row" hidden><button id="prevPart">上一段</button><b id="readIndex"></b><button id="nextPart">下一段</button></div>
 <div id="readDock"><div id="reader">
-<div class="row"><span class="label">泰语跟读</span><span id="where">点词重听</span><span class="space"></span><button id="stopAudio" data-i="stop" aria-label="停止朗读" hidden></button><button id="rate" aria-label="调整朗读速度">0.75×</button></div>
-<div id="parts"></div><small id="glossHelp" hidden>≈ 表示离线单词试译，待确认的词请结合整句理解。</small>
-<small id="simpleVoice" hidden>个别词使用备用读音，请留意人名和罕见拼写。</small>
+<div class="row"><span class="label" id="readerTitle">泰语跟读</span><span id="where">点词重听</span><span class="space"></span><button id="speakerMenu" data-i="sound" aria-label="选择泰语声音"></button><button id="stopAudio" data-i="stop" aria-label="停止朗读" hidden></button><button id="rate" aria-label="调整朗读速度">0.75×</button></div>
+<div id="parts"></div><small id="glossHelp" hidden>≈ 为试译，— 表示暂无可靠词义。</small>
+<small id="simpleVoice" hidden>个别词按拼写推读，请留意人名和罕见拼写。</small>
 </div></div>
 <div class="playbuttons"><button id="normal" data-i="sound">泰语发音</button><button id="slow" data-i="slow">逐词跟读</button></div>
+<div id="usage" hidden></div>
 <div id="names" hidden></div>
+</div></div>
 <div id="toneBox"><h3 data-i="light">语气解读</h3><p id="tone"></p><p id="alt"></p></div>
 <p id="aside"></p>
 <div id="verify" hidden><button id="check" data-i="swap">回译核对</button><span id="backText"></span></div>
 </div>
-<div id="more" hidden><button id="online" data-i="magic">联网精译</button><span>DeepSeek · 仅手动发送</span></div>
+<div id="more" hidden><button id="online" data-i="magic">联网精译</button><span id="providerHint"></span></div>
 <div id="starter"><div class="row"><h2>听懂语气</h2><span class="space"></span><button id="all" data-i="next">更多例句</button></div><div class="panel examples" id="examples"></div></div>
 </section>
 <section id="book" hidden><h2>学说泰语</h2><input id="search" placeholder="搜中泰文、县区拼写或节日" type="search" aria-label="搜索词条"><div id="groups" class="pills"></div><div class="panel examples" id="phraseList"></div></section>
@@ -36,7 +61,23 @@
 </main>
 <div id="mini" class="panel" hidden><button id="miniClose" data-i="close" aria-label="收起跟读"></button></div>
 <nav><button data-i="translate" class="selected">翻译</button><button data-i="book">学说泰语</button><button data-i="history">记录</button></nav>
-<div id="shade" hidden><div id="sheet" role="dialog" aria-modal="true"><div class="row"><h2 id="title"></h2><span class="space"></span><button id="dismiss" data-i="close" aria-label="关闭"></button></div><div id="options"></div></div></div>
+<section id="screenView" hidden>
+ <div class="row scanBar"><button id="scanExit" data-i="close" aria-label="返回原应用"></button><b>泰听扫屏</b><span class="space"></span><button id="scanMode"></button><button id="magnify" aria-label="放大画面" data-i="zoom"></button></div>
+ <div class="row scanTips"><span id="scanStatus" role="status">正在本机识别泰文…</span><span class="space"></span><button id="unitMode" hidden>按段</button><button id="multi" hidden>多选</button><button id="allLines" hidden>全文</button></div>
+ <div id="picturePane"><div id="picture"><img id="snapshot" alt="本次识别画面" draggable="false"><div id="outlines" aria-hidden="true"></div><div id="boxes"></div></div></div>
+ <div id="scanFoot"><div id="scanNote">图片只在本机处理</div><button id="combine" class="primary" hidden>翻译选中内容</button></div>
+ <div id="scanDock" hidden><div id="scanControls"><button id="stopBall" hidden>关闭悬浮球</button><button id="moveDock" aria-label="移动工具条"></button></div></div>
+ <section id="scanSheet" hidden>
+  <div class="row"><b>选中的泰文</b><span class="space"></span><button id="expandScan" hidden>展开</button><button id="scanEdit">校对</button><button id="scanHide" data-i="close" aria-label="收起译文"></button></div>
+  <div id="scanOriginal" lang="th"></div>
+  <textarea id="scanInput" lang="th" rows="2" hidden spellcheck="false" aria-label="校对泰文"></textarea>
+  <button id="scanConfirm" class="primary" hidden>确认翻译</button>
+  <button id="scanProgress" hidden></button>
+  <div id="scanActions" hidden><button id="scanListen" data-i="sound">听泰语</button><button id="scanSwitch" data-i="magic">切换翻译模式</button></div>
+ </section>
+</section>
+<div id="shade" hidden><div id="sheet" role="dialog" aria-modal="true"><div class="row"><h2 id="title"></h2><span class="space"></span><button id="dismiss" data-i="close" aria-label="关闭"></button></div><div id="options"></div>
+<div id="ballFooter"><small id="ballSummary" role="status"></small><button class="primary" id="ballConfirm">开启悬浮球</button></div></div></div>
 <div id="toast" role="status" hidden></div>
-<script src="chat.js"></script><script src="lexicon.js"></script><script src="terms.js"></script><script src="reader.js"></script><script src="meanings.js"></script><script src="gloss.js"></script><script src="geo.js"></script><script src="name-model.js"></script><script src="names.js"></script><script src="app.js"></script>
+<script src="chat.js"></script><script src="lexicon.js"></script><script src="terms.js"></script><script src="reader.js"></script><script src="meanings.js"></script><script src="gloss.js"></script><script src="geo.js"></script><script src="name-model.js"></script><script src="names.js"></script><script src="register.js"></script><script src="usage-data.js"></script><script src="usage.js"></script><script src="article.js"></script><script src="app.js"></script><script src="scan.js"></script>
 </body></html>

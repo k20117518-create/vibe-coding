@@ -203,14 +203,143 @@ const particleData=[
  ['ป่ะ','口语里的问法，接近「吗」或「要不要」。']
 ];
 const tidy=s=>s.toLowerCase().replace(/[\s\u200b.,，。？！!？?~～…]+/g,'').replace(/ํา/g,'ำ');
+// A trailing 555 can be laughter, a price, or part of an identifier.
+function numericContext(text){
+ return /(?:บาท|ราคา|ยอด|รวม|จำนวน|เงิน|โอน|จ่าย|ส่วนลด|เหลือ|ห้อง|เลข|เบอร์|รหัส|สาย|฿|[0-9๐-๙])/u.test(text);
+}
 function analyze(text) {
   let s=tidy(text).replace(/[❤♥🤣😂😊🥰😘😅😭🙏👍🥺😆😍😄😃😁🙂😢😳😏🤭🤔😜😔😌😒😡😤😋😇😎✨💕😚😴💗🫶️]+$/gu,''), laughter=false;
-  if(/[^0-9]5{3,}$/.test(s) && /[ก-ฮ]/.test(s)){laughter=true;s=s.replace(/5{3,}$/,'');}
+  if(/[^0-9]5{3,}$/.test(s) && /[ก-ฮ]/.test(s)&&!numericContext(s.replace(/5{3,}$/,''))){laughter=true;s=s.replace(/5{3,}$/,'');}
   s=s.replace(/([ะ้าบคจิ])\1+$/,'$1').replace(/น้า+$/,'น้า');
   let particle=particleData.find(([p])=>s.endsWith(p) && s.length>p.length && !['ราคา','ธุรกิจ','สวัสดิ','สนิท','คณะ','ชนะ','ฐานะ','ลักษณะ','ไฟไหม้','จังหวะ','ขณะ','สาธารณะ'].includes(s));
   return {s,particle,laughter};
 }
+// In a complete invitation, a time expression modifies a proposed activity.
+// Do not apply this reading to narration, quoted speech or the word ใหม่.
+const inviteTimes={
+ 'วันนี้':'今天','พรุ่งนี้':'明天','มะรืนนี้':'后天','เช้านี้':'今天早上','เที่ยงนี้':'今天中午',
+ 'บ่ายนี้':'今天下午','เย็นนี้':'今天傍晚','คืนนี้':'今晚','พรุ่งนี้เช้า':'明天早上','พรุ่งนี้เที่ยง':'明天中午',
+ 'พรุ่งนี้บ่าย':'明天下午','พรุ่งนี้เย็น':'明天傍晚','เสาร์นี้':'这周六','วันอาทิตย์นี้':'这周日','วันเสาร์นี้':'这周六'
+};
+const inviteActivities={
+ 'กินข้าว':'吃饭','ทานข้าว':'吃饭','กินข้าวเที่ยง':'吃午饭','กินข้าวเย็น':'吃晚饭',
+ 'กินกาแฟ':'喝咖啡','ดื่มกาแฟ':'喝咖啡','ดูหนัง':'看电影','เดินเล่น':'散步','วิ่ง':'跑步',
+ 'ออกกำลังกาย':'运动','เที่ยว':'玩','ซื้อของ':'买东西','กินข้าวเช้า':'吃早饭'
+};
+const invitePattern=new RegExp('^('+Object.keys(inviteTimes).join('|')+')(ไป)?('+Object.keys(inviteActivities).join('|')+')(ด้วยกัน|กัน)(ไหม|มั้ย|ไหม่|ดีไหม|หรือเปล่า|ป่ะ)$');
+// Directional มา, sentence-final ไง and ไหน + noun behave differently in a
+// reminder than in a request for instructions. Match complete clauses only.
+function chatFrame(text,context=''){
+ const {s,laughter}=analyze(text);
+ const tail=(text.match(/[❤♥🤣😂😊🥰😘😅😭🙏👍🥺😆😍😄😃😁🙂😢😳😏🤭🤔😜😔😌😒😡😤😋😇😎✨💕😚😴💗🫶️]+$/gu)||[''])[0];
+ const end=(laughter?' 哈哈哈':'')+(tail?' '+tail:'');
+ const polite=(s.match(/(?:นะครับ|นะคะ|ครับ|คับ|ค่ะ|คะ|จ้า|จ๊ะ|นะ)$/)||[''])[0];
+ const body=s.slice(0,s.length-polite.length);
+ const result=(translation,note,pieces=[],used=false)=>{
+   if(polite)pieces.push([polite,'礼貌／缓和']);
+   if(laughter)pieces.push(['555','哈哈哈']);
+   return {translation:translation+end,known:true,chat:true,note,used,
+     pieces:pieces.filter(p=>p[0]),alternative:''};
+ };
+ const invite=invitePattern.exec(body);
+ if(invite){
+   const [,when,go,activity,together,ask]=invite;
+   const time=inviteTimes[when],action=inviteActivities[activity];
+   const note=ask==='ไหม่'?'这里按问句 ไหม 理解，原拼写可能有误，请核对。':
+      together+' 表示一起，'+ask+' 在句尾征求对方的意见。';
+   return result(time+'一起'+(go?'去':'')+action+(ask==='ดีไหม'?'好不好？':'吗？'),note,
+     [[when,time],[go,'去'],[activity,action],[together,'一起'],[ask,ask==='ดีไหม'?'好不好':'吗']]);
+ }
+ if(body==='สวัสดีตอนเซ้า')return result('早上好','这里按早晨的问候理解，标准泰语常写作 สวัสดีตอนเช้า。',[['สวัสดี','你好'],['ตอนเซ้า','早晨']]);
+ const objects={'เงิน':'钱','ตังค์':'钱','ตัง':'钱','รูป':'照片','รูปภาพ':'图片','สลิป':'转账凭证','ที่อยู่':'地址','เอกสาร':'文件','ไฟล์':'文件','คลิป':'视频','เบอร์':'电话号码','ของ':'东西','ข้อความ':'消息','พิกัด':'定位','ลิงก์':'链接','เลขบัญชี':'账号'};
+ const question=body.match(/^(?:ต้อง|จะ)?(โอนเงิน|โอน|ส่งเงิน)(มา|ไป)?(ยังไง|อย่างไร|ที่ไหน|ได้ที่ไหน|ทางไหน|ยังไงดี|ยังไงล่ะ)$/);
+ if(question){
+   const [,verb,dir,how]=question,place=how.includes('ไหน');
+   return result((place?'在哪儿':'怎么')+(dir==='มา'?'把钱转过来':dir==='ไป'?'把钱转过去':'转账')+'？',
+     place?'ที่ไหน 或 ทางไหน 在问地点或渠道。':'这里是在问操作方法。ยังไง、อย่างไร 相当于「怎么」。',
+     [[body.slice(0,-(verb+(dir||'')+how).length),'要'],[verb,'转账'],[dir,dir==='มา'?'过来':'过去'],[how,place?'在哪儿':'怎么']]);
+ }
+ const where=/^(?:แล้ว)?ไหน(?:ล่ะ|ละ)?(เงิน|ตังค์|ตัง|รูปภาพ|รูป|สลิป|ที่อยู่|เอกสาร|ไฟล์|คลิป|เบอร์|ของ|ข้อความ|พิกัด|ลิงก์|เลขบัญชี)(ๆ*)(?:ล่ะ|ละ|อะ|อ่ะ)?$/;
+ const ask=body.match(where);
+ const frame=body.match(/^((?:ก็)?บอก(?:แล้ว)?(?:ว่า)?)(ให้)(โอน|ส่ง|เอา)(เงิน|ตังค์|ตัง|รูปภาพ|รูป|สลิป|ที่อยู่|เอกสาร|ไฟล์|คลิป|เบอร์|ของ|ข้อความ|พิกัด|ลิงก์|เลขบัญชี)?(มา|ไป)(ไง(?:ล่ะ|ละ|เล่า|อะ|อ่ะ)?|แล้วไง)(.*)$/);
+ if(ask||frame){
+   const noun=ask?ask[1]:frame[4]||(frame[3]==='โอน'?'เงิน':'');
+   if(!noun||frame&&frame[3]==='โอน'&&objects[noun]!=='钱')return null;
+   const name=objects[noun];
+   const follow=frame&&frame[7]?frame[7].match(where):ask;
+   if(frame&&frame[7]&&(!follow||objects[follow[1]]!==name))return null;
+   let translation='',note='',pieces=[];
+   if(frame){
+     const [,lead,letDo,v,n,dir,final]=frame;
+     const act=v==='โอน'?'转':v==='เอา'?'拿':name==='钱'?'转':name==='东西'?'寄':'发';
+     translation='都说了让你把'+name+act+(dir==='มา'?'过来':'过去')+'嘛！';
+     note=(dir==='มา'?'มา 指朝说话人这边。':'ไป 指往另一边。')+final+' 是在提醒对方「已经说过了呀」。';
+     pieces.push([lead,'都说了'],[letDo,'让／叫'],[v+(n||''),v==='โอน'?'转账':act+name],[dir,dir==='มา'?'过来':'过去'],[final,'嘛／提醒']);
+   }
+   const used=!!(ask&&name==='钱'&&/(转账|转钱|打款|汇款|โอน|ส่งเงิน)/.test(context));
+   if(follow){
+      const part=ask?body:frame[7],repeat=!!follow[2];
+      const i=part.indexOf(follow[1]),after=part.slice(i+follow[1].length+follow[2].length);
+      pieces.push([part.slice(0,i),'…呢？'],[follow[1]+follow[2],name+(repeat?'（强调）':'')],[after,'追问']);
+      translation+=(used?'说好的钱':name)+'呢？'+(repeat?name+'呢？！':'');
+      note+='ไหน'+follow[1]+' 是在追问「'+name+'呢」。'+(repeat?'连续的 ๆ 加强催促。':'')+
+        (laughter?'带笑声，可能在打趣。':'熟人之间也可能是打趣，不能单凭这句判断是否生气。');
+   }
+   return result(translation,note,pieces,used);
+ }
+ // Reuse the phrase bank for reminders, denials, retorts and short promises.
+ const said=body.match(/^(?:ก็)?(?:บอกแล้วไงว่า|บอกไปแล้วไงว่า|บอกแล้วว่า|บอกว่า)(.+?)(ไงล่ะ|ไงละ|ไง)?$/);
+ const promise=body.match(/^ไหน(?:บอกว่า|ว่า)(จะ)?(.+)$/);
+ const key=promise?promise[2]:said&&said[1];
+ if(key&&key.length<90&&(!said||!body.startsWith('บอกว่า')||said[2])){
+    const chunks={'ไม่ว่าง':'没空','ไม่ไป':'不去','ไม่เอา':'不要','ไม่รู้':'不知道','ไม่ได้':'不行','ไม่ต้อง':'不用了','ไม่ต้องมา':'不用过来了','ไม่เป็นไร':'没事','ยังไม่ได้โอน':'还没转账','โอนแล้ว':'已经转过账了','โอนเงินมา':'把钱转过来','มา':'来','ไป':'去','โทรหา':'打电话','โทรกลับ':'回电话','ส่งรูปมา':'把照片发过来','ถึงแล้ว':'已经到了','จะไป':'会去','จะมา':'会来','จะโทรกลับ':'会回电话'};
+    const zh=chunks[key]||phrases.find(p=>p.group!==5&&p.th.some(x=>tidy(x)===key))?.zh[0];
+    if(zh&&(!promise||!promise[1]||chunks[key])){
+      return promise?result('不是说'+(promise[1]?'要':'')+zh+'吗？','ไหนบอกว่า 用来追问先前的说法，可能带有疑惑或埋怨。'):
+       result('都说了'+zh+'嘛！','说话人在重申之前讲过的内容。'+(s.includes('ไง')?'ไง 放在这里加强提醒的语气。':''));
+    }
+ }
+ const paid=body.match(/^(?:ก็)?(ยังไม่ได้|ไม่ได้|อย่า|ไม่ต้อง|ห้าม)(โอนเงิน|โอน|ส่งเงิน)(มา|ไป)?(เลย|อีก|เด็ดขาด)?$/);
+ if(paid){
+   const lead={'ยังไม่ได้':'还没','ไม่ได้':'没','อย่า':'别','ไม่ต้อง':'不用','ห้าม':'禁止'}[paid[1]];
+   return result(lead+(paid[4]==='อีก'?'再':'')+(paid[3]?'把钱转'+(paid[3]==='มา'?'过来':'过去'):'转账')+'。','保留了否定词 '+paid[1]+'。');
+ }
+ const amount=body.match(/^(บอก(?:แล้ว)?(?:ว่า)?ให้)?โอน(?:เงิน)?(มา|ไป)?([0-9๐-๙]+)(บาท)(ไงล่ะ|ไงละ|ไง|แล้ว|หรือยัง|ยัง|หน่อย)?$/);
+ if(amount&&!/[0-9๐-๙][.,，。\s]+[0-9๐-๙]/.test(text)&&(!amount[1]||/^ไง/.test(amount[5]||''))){
+   const [,lead,dir,n,,last]=amount;
+   const sum=n.replace(/[๐-๙]/g,c=>String(c.charCodeAt(0)-3664))+'泰铢';
+   return result((lead?'都说了让你':last==='แล้ว'?'已经':last==='หน่อย'?'麻烦':'')+
+     (dir?'转'+(dir==='มา'?'过来':'过去'):'转')+sum+(/ยัง$/.test(last||'')?'了吗？':last==='แล้ว'?'了。':/^ไง/.test(last||'')?'嘛！':'。'),
+     'บาท 是泰铢。请核对原文中的金额和转账方向。');
+ }
+ const short=body.match(/^(โอนเงิน|โอน|ส่งเงิน)(มา|ไป)?(แล้วหรือยัง|ยัง|รึยัง|แล้วยัง|แล้ว|หรือยัง|ให้หน่อย|หน่อย|ด้วย|สิ|ดิ)?$/);
+ if(short){
+   const [,v,dir,last]=short;
+   const act=dir==='มา'?'转过来':dir==='ไป'?'转过去':'转账';
+   if(/ยัง$/.test(last||''))return result('钱'+(dir?act:'转')+'了吗？','句末的 ยัง 是在问事情完成了没有。');
+   if(last==='แล้ว')return result('已经'+act+'了。','แล้ว 表示已经完成。');
+   if(dir||last)return result((last==='สิ'||last==='ดิ'?'快':'麻烦')+'把钱'+(dir?act:'转一下')+'。','动词后的 มา 表示转到说话人这边，ไป 表示转到另一边。');
+   return result(v==='โอน'?'转／转账':'转账','在谈钱时，โอน 通常指转账。');
+ }
+ return null;
+}
+
+// Keep the outer speech act when an unfamiliar clause needs neural translation.
+function chatEnvelope(text){
+ const lead=text.trim().match(/^(?:ก็)?(บอกแล้วไงว่า|บอกไปแล้วไงว่า|ไหนบอกว่า|ไหนว่า)\s*(.+?)\s*[!?？！.]*$/);
+ if(!lead||lead[2].length<2||!/[ก-ฮ]/.test(lead[2])||/[?!？！]/.test(lead[2]))return null;
+ const question=lead[1].startsWith('ไหน');
+ return {content:lead[2],question,note:lead[1]+(question?' 在追问先前的说法。':' 在提醒对方，之前已经说过。')};
+}
+function wrapChat(frame,info){
+ const clause=info.translation.trim().replace(/[.。！!？?]+$/,'');
+ return {...info,chat:true,translation:frame.question?'不是说「'+clause+'」吗？':'都说了「'+clause+'」嘛！',note:frame.note};
+}
 function match(text,thai,context='') {
+  if(thai){
+    const dialog=chatFrame(text,context);
+    if(dialog)return dialog;
+  }
   const {s,particle,laughter}=analyze(text);
   let entry,base=s,note='',result,used=false;
   if(thai){
@@ -255,7 +384,9 @@ function styleThai(text,style,source) {
   const suffix=(text.match(/ [^ก-๙0-9a-zA-Z ]+$/u)||[''])[0];
   let s=text.slice(0,text.length-suffix.length).trim().replace(/[.?!。！？]+$/,'').replace(/(ค่ะ|คะ|ครับ|จ้า|จ้ะ|จ๊ะ|คับ)$/,'');
   if(!s||/^(5+|ฮ่าๆ)$/.test(s))return text;
-  const q=/(ไหม|มั้ย|เหรอ|หรอ|ไหน|อะไร|หรือยัง|หรือเปล่า|เท่าไหร่|กี่โมง|ทำไม|ยังไง|หรือไม่|ป่ะ)$/.test(s)||/[?？]$/.test(source);
+  s=s.replace(/(น้า|นะ)$/, 'นะ').replace(/(อะ|อ่ะ)$/,'');
+  const q=/(ไหม|มั้ย|เหรอ|หรอ|ไหน|อะไร|หรือยัง|หรือเปล่า|เท่าไหร่|เท่าไร|กี่โมง|ทำไม|ยังไง|หรือไม่|ป่ะ|เวลาใด|อย่างไร|เมื่อไร|เหตุใด|กี่โมงดี|ทำอะไรอยู่|ทำไรอยู่|กินไร|ไงบ้าง|อย่างไรบ้าง|กินข้าวยัง|ถึงยัง|โอนเงินยัง|เงินอยู่ไหน|เมื่อไหร่|ทำไมถึง)$/.test(s)||/[?？]$/.test(source)||/(?:吗|呢|嘛|在哪儿?|在哪[里儿]|哪[里儿]|多少钱|干嘛|没|了吗|几[点时]|什么时间|钱呢)[呀啊呢啦]?[。？?!！]*$/.test(source)&&!/没空/.test(source);
+
 
   if(style===1)s=s.replace(/^ฉัน/,'ผม');
   if(style===2)s=s.replace(/^ผม/,'ฉัน');

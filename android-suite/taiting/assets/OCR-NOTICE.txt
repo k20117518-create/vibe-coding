@@ -1,0 +1,6 @@
+Thai screen translation uses PP-OCRv5_mobile_det and th_PP-OCRv5_mobile_rec,
+PaddlePaddle / PaddleOCR contributors, Apache License 2.0. See APACHE-2.0.txt.
+https://github.com/PaddlePaddle/PaddleOCR
+ONNX models and Thai CTC dictionary, Apache License 2.0
+https://huggingface.co/snowfluke/ppu-paddle-ocr-models/tree/b703cc4d45acb2fd6efa0f1de1abc2c6d2938730
+The three upstream files are unmodified apart from their names.
