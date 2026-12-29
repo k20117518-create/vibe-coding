@@ -26,3 +26,12 @@ assert.equal(match('我想你🥺',false).translation,'คิดถึงนะ 
 assert.equal(match('คิดถึงนะ🥺',true).translation,'想你啦 🥺');
 assert.equal(styleThai('คิดถึงนะ 🥺',2,'我想你🥺'),'คิดถึงนะคะ 🥺');
 assert.equal(styleThai('ว่างไหมครับ',2,'明天有空吗'),'ว่างไหมคะ');
+
+for(const [s,want] of [
+ ['เที่ยงนี้ไปกินข้าวกันไหม่','今天中午一起去吃饭吗？'],
+ ['เที่ยงนี้ไปกินข้าวกันไหม','今天中午一起去吃饭吗？'],
+ ['พรุ่งนี้เช้า ไปดื่มกาแฟด้วยกันไหมครับ','明天早上一起去喝咖啡吗？'],
+ ['คืนนี้ไปดูหนังกันมั้ย','今晚一起去看电影吗？'],
+ ['สวัสดีตอนเซ้า','早上好']
+])assert.equal(match(s,true).translation,want);
+assert.equal(match('เที่ยงนี้ไปกินข้าวกันใหม่',true),null);

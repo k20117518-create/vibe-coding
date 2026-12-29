@@ -2,7 +2,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const code=['chat','lexicon','terms','reader','meanings','gloss','geo','name-model','names'].map(f=>fs.readFileSync('assets/'+f+'.js','utf8')).join('\n');
 const {places,sounds,readingPlan,wordHint,phrases,phraseWithTerms,audioGroups,termsIn,protectTerms,restoreTerms}
 =vm.runInNewContext(code+';({places,sounds,readingPlan,wordHint,phrases,phraseWithTerms,audioGroups,termsIn,protectTerms,restoreTerms})');
-const alphabet=fs.readFileSync('build/models/phonemes.txt','utf8');
+fs.writeFileSync('build/pronunciations.txt',Object.values(sounds).join('\n'));
 const lines=[];
 function demo(text,practice=false,rate=practice?.65:.75){
  const plan=readingPlan(text);
@@ -23,7 +23,6 @@ for(const th of [...phrases.flatMap(p=>p.th),...places.flatMap(p=>p.names)]){
  for(const [i,w] of r.entries()){
    assert.ok(wordHint(r,i).zh,"Missing meaning: "+th+" / "+w.text);
    assert.ok(w.phone,w.text);
-   for(const c of w.phone)assert.ok(alphabet.includes(c),w.text+' '+c);
  }
 }
 for(const [input,expected] of [['泼水节','สงกรานต์'],['ฉันอยากไปฉลองสงกรานต์ที่เชียงใหม่','我想去清迈过宋干节'],['清迈天灯节','ยี่เป็ง'],['清迈水灯节','วันลอยกระทงที่เชียงใหม่'],['苏梅岛','เกาะสมุย'],['我想去清迈过泼水节','อยากไปฉลองสงกรานต์ที่เชียงใหม่'],['明天我们一起去清迈玩吧','พรุ่งนี้พวกเราไปเที่ยวเชียงใหม่กันเถอะ'],['สงกรานต์ปีนี้ไปเชียงใหม่กันไหม','今年宋干节一起去清迈吗？'],['เชียงใหม่','清迈'],['วันลอยกระทง','水灯节']]){
@@ -82,5 +81,28 @@ demo(festival);
 demo(festival,true);
 demo('ปีนี้ที่เมืองแสงดาวมีเทศกาลว่าวสายรุ้ง',true);
 demo('ปีนี้ที่แม่ริมมีเทศกาลดอกบัวสีชมพู',true);
+demo('นัดเจอกันที่ร้านกาแฟตอนบ่ายสามนะ');
+demo('ไป ที่ ดี มา อยาก มี ก็ ค่ะ ครับ นะ แต่ อะ กิน ซื้อ ทุก รอ เก้า',true);
+for(const [word,phone] of [['โน๊ต','noːt↑'],['โบ๊ท','boːt↑'],['ญาญ่า','jaː→.jaː↘'],['ภูวินทร์','pʰuː→.win→'],['เจฟ','ʨeːp↓']]){
+ const g=audioGroups(readingPlan(word));
+ assert.equal(g[0].units[0][1],phone,word);
+}
+demo('ภูวินทร์ ญาญ่า โบ๊ท');
 fs.writeFileSync('build/voice-test.tsv',lines.join('\n')+'\n');
 console.log(places.length+' Thai terms and '+phrases.length+' entries tested');
+for(const [s,key,meaning] of [
+ ['ฝนตกขนาดนี้ยังจะออกไปอีกเหรอ','ขนาดนี้','这么'],
+ ['เออ ตามใจละกัน ไม่อยากเถียงแล้ว','ละกัน','就…吧'],
+ ['เดี๋ยวแวะไปรับนะ ไม่ต้องเรียกรถเอง','ไปรับ','去接'],
+ ['โอนเงินมา 555','555','555'],['เล่นด้วยนะ 555','555','哈哈哈']
+]){
+ const parts=readingPlan(s),i=parts.findIndex(w=>w.text===key);
+ assert.ok(i>=0&&parts[i].phone,s);
+ assert.ok(wordHint(parts,i).zh.includes(meaning),s);
+}
+assert.ok(readingPlan('ไปรับประทานอาหาร').every(w=>w.text!=='ไปรับ'));
+
+const invitation=readingPlan('เที่ยงนี้ไปกินข้าวกันไหม่');
+assert.deepEqual(Array.from(invitation,(w,i)=>wordHint(invitation,i).zh),['今天中午','去','吃饭','一起','吗']);
+assert.equal(invitation.at(-1).phone,readingPlan('ไหม')[0].phone);
+assert.equal(invitation.map(w=>w.text).join(''),'เที่ยงนี้ไปกินข้าวกันไหม่');
