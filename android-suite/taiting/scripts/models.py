@@ -1,9 +1,9 @@
-"""Filter NLLB-200 BPE embeddings for Mandarin/Thai, quantize VITS weights for local use."""
+"""Filter NLLB-200 BPE embeddings for Mandarin/Thai."""
 from pathlib import Path
 import re, json, gc
 import numpy as np
 import onnx
-from onnx import helper as H, numpy_helper as N
+from onnx import numpy_helper as N
 
 cache = Path('.cache')
 target = Path('build/models')
@@ -35,19 +35,3 @@ for source,name in [('encoder_model_quantized','enc'),('decoder_model_merged_qua
     onnx.save(model,target/(name+'.onnx'))
     del model
     gc.collect()
-voice=onnx.load(cache/'th_TH-mms_female-medium.onnx')
-g=voice.graph
-# Per-channel int8 storage. ONNX Runtime folds the constant dequantization.
-for weight in list(g.initializer):
-    if len(weight.raw_data)<4096 or weight.data_type!=1 or len(weight.dims)<2:continue
-    x=N.to_array(weight)
-    name=weight.name
-    scale=np.maximum(np.abs(x).reshape(x.shape[0],-1).max(1)/127,1e-10)
-    z=np.zeros(len(scale), np.int8)
-    q=np.rint(x/scale.reshape(-1,*([1]*(x.ndim-1)))).astype(np.int8)
-    g.initializer.remove(weight)
-    g.initializer.extend([N.from_array(q,name+'_q'),N.from_array(scale,name+'_scale'),N.from_array(z,name+'_zp')])
-    g.node.insert(0,H.make_node('DequantizeLinear',[name+'_q',name+'_scale',name+'_zp'],[name],axis=0))
-onnx.save(voice,target/'voice.onnx')
-ph=json.loads((cache/'th_TH-mms_female-medium.onnx.json').read_text())['phoneme_id_map']
-(target/'chars.txt').write_text(''.join(next(k for k,v in ph.items() if v==[i] and k!='_') for i in range(71)))
