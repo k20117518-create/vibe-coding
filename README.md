@@ -7,7 +7,7 @@
 | 弱网管家 | 指定应用/当前用户 VPN 流量的限速、概率丢包和延迟模拟 | [公开源码 ZIP](./WeakNet_Manager_Public_Source_v0.1.0.zip) |
 | 网络瞭望 2 | 出口 IP 归属地、流量估算、延迟、TCP/ICMP 探测 | [安装 APK](./downloads/NetWatch_v0.2.0.apk) · [源码](./android-suite/netwatch/) |
 | 安卓连接体检 | 谷歌组件状态、系统条件、DNS/TCP/TLS/HTTP 分阶段检测及 VPN 前后报告对照 | [安装 APK](./downloads/ConnectionCheck_v0.1.0.apk) · [源码](./android-suite/connection-check/) |
-| 泰听 1.3 | 中泰离线翻译、语气提示、地名与节日识别、泰语逐词跟读 | [安装 APK](https://github.com/k20117518-create/vibe-coding/releases/tag/taiting-v1.3) · [源码与说明](./android-suite/taiting/) |
+| 泰听 1.12 | 中泰双向翻译、悬浮球扫屏、逐句对照、分词释义与泰语跟读 | [精简版](https://github.com/k20117518-create/vibe-coding/releases/download/taiting-v1.12/Taiting-1.12-compact-arm64.apk) · [完整版](https://github.com/k20117518-create/vibe-coding/releases/download/taiting-v1.12/Taiting-1.12-full-arm64.apk) · [版本说明](https://github.com/k20117518-create/vibe-coding/releases/tag/taiting-v1.12) · [源码与用法](./android-suite/taiting/) |
 
 ## 新项目源码与说明
 
